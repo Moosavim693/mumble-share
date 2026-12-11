@@ -1,0 +1,118 @@
+// Screen-share UI, loaded by share-helper as
+//   https://DOMAIN/share/#mode=share|view&url=wss://lk.DOMAIN&token=JWT
+// share-helper may inject window.shareBridge = { emit(type, json) } to receive events.
+(() => {
+  const { Room, RoomEvent, Track, ScreenSharePresets } = LivekitClient;
+
+  const params = new URLSearchParams(location.hash.slice(1));
+  const url = params.get("url");
+  const token = params.get("token");
+  const mode = params.get("mode") === "share" ? "share" : "view";
+  history.replaceState(null, "", location.pathname); // keep the token out of the address bar
+
+  const $ = (id) => document.getElementById(id);
+  const grid = $("grid"), empty = $("empty"), statusEl = $("status");
+  const toggle = $("toggle"), quality = $("quality");
+
+  const QUALITY = {
+    "1080p30": { preset: ScreenSharePresets.h1080fps30, hint: "motion" },
+    "720p30": { preset: ScreenSharePresets.h720fps30, hint: "motion" },
+    "text": { preset: ScreenSharePresets.h1080fps15, hint: "detail" },
+  };
+
+  const emit = (type, data = {}) => {
+    console.log("[share]", type, data);
+    try { window.shareBridge?.emit(type, JSON.stringify(data)); } catch (_) {}
+  };
+  const setStatus = (text) => { statusEl.textContent = text; };
+
+  if (!url || !token) { setStatus("Missing url or token."); emit("error", { reason: "missing-params" }); return; }
+
+  const room = new Room({ adaptiveStream: true, dynacast: true });
+  const tiles = new Map(); // participant identity -> tile element
+
+  function addTile(participant, track) {
+    let tile = tiles.get(participant.identity);
+    if (!tile) {
+      tile = document.createElement("div");
+      tile.className = "tile";
+      tile.innerHTML = `<span class="name"></span>`;
+      tile.querySelector(".name").textContent = participant.name || participant.identity;
+      tile.addEventListener("click", () => document.fullscreenElement ? document.exitFullscreen() : tile.requestFullscreen());
+      grid.appendChild(tile);
+      tiles.set(participant.identity, tile);
+    }
+    const el = track.attach();
+    el.muted = track.kind === "video";
+    tile.appendChild(el);
+    empty.hidden = tiles.size > 0;
+  }
+
+  function removeTile(participant, track) {
+    track.detach().forEach((el) => el.remove());
+    const tile = tiles.get(participant.identity);
+    if (tile && !tile.querySelector("video")) { tile.remove(); tiles.delete(participant.identity); }
+    empty.hidden = tiles.size > 0;
+  }
+
+  const viewerCount = () => emit("viewers", { count: room.remoteParticipants.size });
+
+  room
+    .on(RoomEvent.TrackSubscribed, (track, _pub, participant) => {
+      if (track.source === Track.Source.ScreenShare || track.source === Track.Source.ScreenShareAudio) addTile(participant, track);
+    })
+    .on(RoomEvent.TrackUnsubscribed, (track, _pub, participant) => removeTile(participant, track))
+    .on(RoomEvent.ParticipantConnected, viewerCount)
+    .on(RoomEvent.ParticipantDisconnected, viewerCount)
+    .on(RoomEvent.LocalTrackUnpublished, (pub) => {
+      // Fires when the user hits the OS/browser "Stop sharing" control too.
+      if (pub.source === Track.Source.ScreenShare) setSharing(false, true);
+    })
+    .on(RoomEvent.Disconnected, (reason) => { setStatus("Disconnected."); emit("disconnected", { reason }); });
+
+  let sharing = false;
+
+  async function setSharing(on, alreadyStopped = false) {
+    try {
+      if (on) {
+        const q = QUALITY[quality.value];
+        await room.localParticipant.setScreenShareEnabled(
+          true,
+          { audio: true, resolution: q.preset.resolution, contentHint: q.hint },
+          { screenShareEncoding: q.preset.encoding },
+        );
+      } else if (!alreadyStopped) {
+        await room.localParticipant.setScreenShareEnabled(false);
+      }
+      sharing = on;
+      toggle.textContent = on ? "Stop sharing" : "Start sharing";
+      toggle.className = on ? "danger" : "primary";
+      quality.disabled = on;
+      setStatus(on ? "You are sharing your screen." : "Not sharing.");
+      emit(on ? "started" : "stopped");
+    } catch (err) {
+      setStatus(`Could not share: ${err.message}`);
+      emit("error", { reason: "share-failed", message: err.message });
+    }
+  }
+
+  toggle.addEventListener("click", () => setSharing(!sharing));
+
+  (async () => {
+    try {
+      await room.connect(url, token);
+      emit("connected", { room: room.name, mode });
+      viewerCount();
+      if (mode === "share") {
+        toggle.hidden = false;
+        quality.hidden = false;
+        await setSharing(true);
+      } else {
+        setStatus(`Watching in ${room.name}`);
+      }
+    } catch (err) {
+      setStatus(`Connection failed: ${err.message}`);
+      emit("error", { reason: "connect-failed", message: err.message });
+    }
+  })();
+})();

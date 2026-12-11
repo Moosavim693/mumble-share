@@ -1,0 +1,28 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy token-service:8000
+	}
+
+	handle_path /share/* {
+		header Permissions-Policy "display-capture=(self)"
+		header Cache-Control "no-store"
+		root * /srv/share
+		file_server
+	}
+
+	handle {
+		root * /srv/landing
+		templates
+		file_server
+	}
+}
+
+lk.{$DOMAIN} {
+	reverse_proxy livekit:7880
+}

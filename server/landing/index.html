@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{env "DOMAIN"}} · Voice + screen share</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; background: #0f1115; color: #e8e8e8; }
+    main { max-width: 720px; margin: 0 auto; padding: 64px 24px; }
+    h1 { font-size: 32px; margin: 0 0 8px; }
+    p.lead { opacity: .75; margin: 0 0 40px; }
+    .cards { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .card { background: #171a21; border: 1px solid #262b36; border-radius: 12px; padding: 20px; }
+    .card.recommended { border-color: #2f6fed; }
+    .card h2 { margin: 0 0 4px; font-size: 18px; }
+    .card small { opacity: .6; }
+    a.btn { display: inline-block; margin-top: 16px; background: #2f6fed; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 8px; }
+    code { background: #171a21; padding: 2px 6px; border-radius: 4px; }
+    section { margin-top: 40px; }
+    li { margin: 6px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>{{env "DOMAIN"}}</h1>
+  <p class="lead">Mumble voice chat with one-click screen sharing.</p>
+
+  <div class="cards">
+    <div class="card" data-os="windows">
+      <h2>Windows</h2>
+      <small>Windows 10 / 11, 64-bit · installer</small><br>
+      <a class="btn" href="https://github.com/Moosavim693/mumble/releases/latest">Download for Windows</a>
+    </div>
+    <div class="card" data-os="linux">
+      <h2>Linux</h2>
+      <small>x86_64 · AppImage</small><br>
+      <a class="btn" href="https://github.com/Moosavim693/mumble/releases/latest">Download for Linux</a>
+    </div>
+  </div>
+
+  <section>
+    <h2>Connect</h2>
+    <p>After installing, click <a href="mumble://{{env "DOMAIN"}}:64738/">Connect to {{env "DOMAIN"}}</a>, or add the server by hand:</p>
+    <ul>
+      <li>Address: <code>{{env "DOMAIN"}}</code></li>
+      <li>Port: <code>64738</code></li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Install notes</h2>
+    <ul>
+      <li>Linux: <code>chmod +x *.AppImage</code>, then run it.</li>
+      <li>Windows: SmartScreen may warn until the installer is code-signed. Choose "More info" → "Run anyway".</li>
+      <li>Check downloads against <code>SHA256SUMS</code> on the release page.</li>
+    </ul>
+  </section>
+</main>
+<script>
+  const ua = navigator.userAgent.toLowerCase();
+  const os = ua.includes("windows") ? "windows" : ua.includes("linux") ? "linux" : null;
+  if (os) document.querySelector(`[data-os="${os}"]`)?.classList.add("recommended");
+</script>
+</body>
+</html>

@@ -1,0 +1,73 @@
+name: mumble-share
+
+services:
+  murmur:
+    image: ghcr.io/mumble-voip/mumble-server:v1.5.939
+    restart: unless-stopped
+    ports:
+      - "64738:64738/tcp"
+      - "64738:64738/udp"
+    environment:
+      MUMBLE_SUPERUSER_PASSWORD: ${MUMBLE_SUPERUSER_PASSWORD:?set in .env}
+      # Ice listens inside the Docker network only (6502 is not published).
+      MUMBLE_CONFIG_ICE: '"tcp -h 0.0.0.0 -p 6502"'
+      MUMBLE_CONFIG_ICESECRETWRITE: ${MUMBLE_ICE_SECRET:?set in .env}
+      MUMBLE_CONFIG_ICESECRETREAD: ${MUMBLE_ICE_SECRET:?set in .env}
+    volumes:
+      - murmur-data:/data
+    networks: [backend]
+
+  livekit:
+    image: livekit/livekit-server:v1.14.0
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?set in .env}: ${LIVEKIT_API_SECRET:?set in .env}"
+    volumes:
+      - ./livekit/livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "7881:7881/tcp"
+      - "7882:7882/udp"
+      - "3478:3478/udp"
+    networks: [backend]
+
+  token-service:
+    build: ./token-service
+    restart: unless-stopped
+    environment:
+      LIVEKIT_URL: http://livekit:7880
+      LIVEKIT_PUBLIC_URL: wss://lk.${DOMAIN}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+      ICE_PROXY: "Meta:tcp -h murmur -p 6502"
+      ICE_SECRET: ${MUMBLE_ICE_SECRET}
+      REQUIRE_REGISTERED: ${REQUIRE_REGISTERED:-true}
+    depends_on: [murmur, livekit]
+    networks: [backend]
+
+  caddy:
+    image: caddy:2.11
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:?set in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set in .env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./landing:/srv/landing:ro
+      - ./share-page:/srv/share:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [token-service, livekit]
+    networks: [backend]
+
+volumes:
+  murmur-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  backend: {}
