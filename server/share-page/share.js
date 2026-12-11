@@ -73,7 +73,10 @@
       // Fires when the user hits the OS/browser "Stop sharing" control too.
       if (pub.source === Track.Source.ScreenShare) setSharing(false, true);
     })
-    .on(RoomEvent.Disconnected, (reason) => { setStatus("Disconnected."); emit("disconnected", { reason }); });
+    .on(RoomEvent.SignalConnected, () => setStatus("Signaling connected, setting up media…"))
+    .on(RoomEvent.Reconnecting, () => setStatus("Connection lost, reconnecting…"))
+    .on(RoomEvent.Reconnected, () => setStatus(sharing ? "You are sharing your screen." : "Reconnected."))
+    .on(RoomEvent.Disconnected, (reason) => { setStatus(`Disconnected (reason ${reason}).`); emit("disconnected", { reason }); });
 
   let sharing = false;
 
@@ -117,8 +120,12 @@
         setStatus(`Watching${params.get("name") ? " as " + params.get("name") : ""}. Press "Start sharing" to share your own screen.`);
       }
     } catch (err) {
-      setStatus(`Connection failed: ${err.message}`);
-      emit("error", { reason: "connect-failed", message: err.message });
+      const msg = String(err?.message || err);
+      const media = /pc connection|ice|peer ?connection|timed out/i.test(msg);
+      setStatus(media
+        ? `Media connection failed: ${msg}. The server answered, but UDP 7882 and TCP 7881 on the server look unreachable from this network.`
+        : `Connection failed: ${msg}`);
+      emit("error", { reason: media ? "media-failed" : "connect-failed", message: msg });
     }
   })();
 })();
