@@ -1,6 +1,6 @@
 // Screen-share UI, loaded by share-helper as
 //   https://DOMAIN/share/#mode=share|view&url=wss://lk.DOMAIN&token=JWT
-// share-helper may inject window.shareBridge = { emit(type, json) } to receive events.
+// share-helper injects window.shareBridge = { notify(type, json) } through QWebChannel.
 (() => {
   const { Room, RoomEvent, Track, ScreenSharePresets } = LivekitClient;
 
@@ -20,9 +20,14 @@
     "text": { preset: ScreenSharePresets.h1080fps15, hint: "detail" },
   };
 
+  // Events for share-helper. The bridge arrives asynchronously (QWebChannel), so
+  // queue until it fires "sharebridgeready". In a plain browser nothing listens.
+  const pending = [];
+  const send = (type, data) => { try { window.shareBridge.notify(type, JSON.stringify(data)); } catch (_) {} };
+  window.addEventListener("sharebridgeready", () => { pending.splice(0).forEach(([t, d]) => send(t, d)); });
   const emit = (type, data = {}) => {
     console.log("[share]", type, data);
-    try { window.shareBridge?.emit(type, JSON.stringify(data)); } catch (_) {}
+    if (window.shareBridge) send(type, data); else pending.push([type, data]);
   };
   const setStatus = (text) => { statusEl.textContent = text; };
 
