@@ -76,3 +76,13 @@ class Murmur:
 
     def send_private(self, session: int, text: str) -> None:
         self._call(lambda s: s.sendMessage(session, text))
+
+    def send_channel(self, channel_id: int, text: str) -> None:
+        self._call(lambda s: s.sendMessageChannel(channel_id, False, text))
+
+    def users(self) -> list:
+        return list(self._call(lambda s: s.getUsers()).values())
+
+    def find_by_name(self, name: str) -> list:
+        wanted = name.strip().casefold()
+        return [u for u in self.users() if u.name.casefold() == wanted]

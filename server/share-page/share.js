@@ -108,12 +108,13 @@
       await room.connect(url, token);
       emit("connected", { room: room.name, mode });
       viewerCount();
-      if (mode === "share") {
-        toggle.hidden = false;
-        quality.hidden = false;
+      const canShare = !!navigator.mediaDevices?.getDisplayMedia;
+      toggle.hidden = !canShare;
+      quality.hidden = !canShare;
+      if (mode === "share" && canShare) {
         await setSharing(true);
       } else {
-        setStatus(`Watching in ${room.name}`);
+        setStatus(`Watching${params.get("name") ? " as " + params.get("name") : ""}. Press "Start sharing" to share your own screen.`);
       }
     } catch (err) {
       setStatus(`Connection failed: ${err.message}`);

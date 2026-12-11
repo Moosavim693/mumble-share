@@ -1,4 +1,9 @@
-name: mumble-share
+name: mumble-scrnshr
+
+# TLS and the public HTTPS hostname are handled by a reverse proxy you already run
+# (Nginx Proxy Manager on the reference deployment). Point it at the `web` service:
+#   https://DOMAIN  ->  http://mumble-scrnshr-web:80   (websockets ON)
+# See DEPLOY.md.
 
 services:
   murmur:
@@ -14,60 +19,73 @@ services:
       MUMBLE_CONFIG_ICESECRETWRITE: ${MUMBLE_ICE_SECRET:?set in .env}
       MUMBLE_CONFIG_ICESECRETREAD: ${MUMBLE_ICE_SECRET:?set in .env}
     volumes:
-      - murmur-data:/data
+      - ${MURMUR_DATA_DIR:-./data/murmur}:/data
     networks: [backend]
 
   livekit:
     image: livekit/livekit-server:v1.14.0
     restart: unless-stopped
-    command: --config /etc/livekit.yaml
     environment:
-      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:?set in .env}: ${LIVEKIT_API_SECRET:?set in .env}"
-    volumes:
-      - ./livekit/livekit.yaml:/etc/livekit.yaml:ro
+      # Whole config inline so keys and IP come from .env.
+      LIVEKIT_CONFIG: |
+        port: 7880
+        logging:
+          level: info
+        rtc:
+          tcp_port: 7881
+          udp_port: 7882
+          # Set the IP explicitly: STUN-based discovery (use_external_ip) needs
+          # Google's STUN servers, which may be unreachable from the VPS.
+          use_external_ip: false
+          node_ip: ${PUBLIC_IP:?set in .env}
+        turn:
+          enabled: false
+        keys:
+          ${LIVEKIT_API_KEY:?set in .env}: ${LIVEKIT_API_SECRET:?set in .env}
+        webhook:
+          api_key: ${LIVEKIT_API_KEY}
+          urls:
+            - http://token-service:8000/api/livekit/webhook
+        room:
+          auto_create: true
+          empty_timeout: 300
+          max_participants: ${MAX_PARTICIPANTS:-50}
     ports:
       - "7881:7881/tcp"
       - "7882:7882/udp"
-      - "3478:3478/udp"
     networks: [backend]
 
   token-service:
-    build: ./token-service
+    image: ghcr.io/moosavim693/mumble-share-token-service:latest
     restart: unless-stopped
     environment:
+      PUBLIC_BASE_URL: https://${DOMAIN:?set in .env}
       LIVEKIT_URL: http://livekit:7880
-      LIVEKIT_PUBLIC_URL: wss://lk.${DOMAIN}
+      LIVEKIT_PUBLIC_URL: wss://${DOMAIN}
       LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
       ICE_PROXY: "Meta:tcp -h murmur -p 6502"
       ICE_SECRET: ${MUMBLE_ICE_SECRET}
-      REQUIRE_REGISTERED: ${REQUIRE_REGISTERED:-true}
+      REQUIRE_REGISTERED: ${REQUIRE_REGISTERED:-false}
+      ANNOUNCE_IN_CHANNEL: ${ANNOUNCE_IN_CHANNEL:-true}
     depends_on: [murmur, livekit]
     networks: [backend]
 
-  caddy:
-    image: caddy:2.11
+  web:
+    image: nginx:stable-alpine
+    container_name: mumble-scrnshr-web
     restart: unless-stopped
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    environment:
-      DOMAIN: ${DOMAIN:?set in .env}
-      ACME_EMAIL: ${ACME_EMAIL:?set in .env}
     volumes:
-      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./landing:/srv/landing:ro
       - ./share-page:/srv/share:ro
-      - caddy-data:/data
-      - caddy-config:/config
+      - ./watch:/srv/watch:ro
     depends_on: [token-service, livekit]
-    networks: [backend]
-
-volumes:
-  murmur-data:
-  caddy-data:
-  caddy-config:
+    networks: [backend, proxy]
 
 networks:
   backend: {}
+  # The Docker network your reverse proxy (NPM) is on: `docker network ls`
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:?set in .env}

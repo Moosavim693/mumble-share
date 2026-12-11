@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Watch or share a screen</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f1115; color: #e8e8e8; }
+    main { width: min(420px, 92vw); background: #171a21; border: 1px solid #262b36; border-radius: 12px; padding: 24px; }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    p { opacity: .75; font-size: 14px; line-height: 1.5; margin: 0 0 16px; }
+    label { display: block; font-size: 13px; margin: 12px 0 6px; opacity: .8; }
+    input { width: 100%; box-sizing: border-box; background: #0f1115; color: #eee; border: 1px solid #333a48; border-radius: 8px; padding: 10px; font: inherit; }
+    input.code { letter-spacing: .3em; font-size: 20px; text-align: center; }
+    button { margin-top: 16px; width: 100%; background: #2f6fed; color: #fff; border: 0; border-radius: 8px; padding: 11px; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: default; }
+    .err { color: #ff8a80; font-size: 13px; min-height: 18px; margin-top: 10px; }
+    .muted { font-size: 12px; opacity: .6; margin-top: 14px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Watch or share a screen</h1>
+  <p>For people on the regular Mumble app. Stay connected to the server, then enter your Mumble name. We'll send a code to your Mumble chat.</p>
+
+  <form id="step1">
+    <label for="username">Your name in Mumble</label>
+    <input id="username" autocomplete="username" required maxlength="128">
+    <button id="send">Send me a code</button>
+  </form>
+
+  <form id="step2" hidden>
+    <label for="code">6-digit code from your Mumble chat</label>
+    <input id="code" class="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+    <button id="enter">Enter</button>
+    <div class="muted"><a href="#" id="again" style="color:#8ab4ff">Send a new code</a></div>
+  </form>
+
+  <div class="err" id="err"></div>
+  <div class="muted">You'll join the screen-share room of the channel you're in on Mumble.</div>
+</main>
+<script src="./watch.js"></script>
+</body>
+</html>

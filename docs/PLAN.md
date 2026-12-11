@@ -34,6 +34,12 @@ The screen-share UI moves into a **separate helper app**, `share-helper`. The fo
 - Bonus: a WebEngine crash can't take voice down with it.
 - Both binaries ship in the same installer or AppImage, so users see one app.
 
+### Phase 0 finding: Wayland (2026-12-11)
+
+qt.io's prebuilt QtWebEngine 6.9.3 has **no PipeWire support** (checked the binary: no PipeWire or ScreenCast-portal code). The CI AppImage therefore can't capture on Wayland (tested on Omarchy/Hyprland: "Screen capturing is not available"). Arch's `qt6-webengine` is built with `webengine_webrtc_pipewire=ON`. Linux options: build against distro Qt, ship a Flatpak, or switch the helper to Electron. Windows showed a blank window because the helper had no page loaded with no arguments (now shows a home page).
+
+**Result:** share-helper built against Arch's `qt6-webengine` captures on Omarchy/Hyprland (1920×1600 @ 30 fps, portal picker). A second bug was `QWebEngineSettings::ScreenCaptureEnabled`, which is off by default: without it Qt answers `AbortError: Invalid state` after the picker. Linux Wayland is proven; Linux packaging must use a PipeWire-enabled QtWebEngine (distro package or Flatpak), not qt.io binaries. No system audio on Linux (Qt supports loopback audio on Windows only).
+
 Phases 3 and 4 below are written for the embedded dock. Read "dock widget" as "share-helper window" there.
 
 ---
