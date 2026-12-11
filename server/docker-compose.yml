@@ -68,6 +68,7 @@ services:
       ICE_SECRET: ${MUMBLE_ICE_SECRET}
       REQUIRE_REGISTERED: ${REQUIRE_REGISTERED:-false}
       ANNOUNCE_IN_CHANNEL: ${ANNOUNCE_IN_CHANNEL:-true}
+      ADVERTISE_IN_WELCOME: ${ADVERTISE_IN_WELCOME:-true}
     depends_on: [murmur, livekit]
     networks: [backend]
 

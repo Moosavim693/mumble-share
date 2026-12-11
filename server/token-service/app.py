@@ -47,9 +47,26 @@ LK_KEY = os.environ["LIVEKIT_API_KEY"]
 LK_SECRET = os.environ["LIVEKIT_API_SECRET"]
 REQUIRE_REGISTERED = os.environ.get("REQUIRE_REGISTERED", "false").lower() == "true"
 ANNOUNCE_IN_CHANNEL = os.environ.get("ANNOUNCE_IN_CHANNEL", "true").lower() == "true"
+ADVERTISE_IN_WELCOME = os.environ.get("ADVERTISE_IN_WELCOME", "true").lower() == "true"
 
 murmur = Murmur(os.environ["ICE_PROXY"], os.environ["ICE_SECRET"])
 app = FastAPI(title="mumble-share token service")
+
+
+def _advertise_loop() -> None:
+    """Tag Murmur's welcome text so forked clients find us. Retries until Murmur is up."""
+    while True:
+        try:
+            changed = murmur.ensure_welcome_tag(PUBLIC_BASE_URL)
+            log.info("welcome text %s", "tagged" if changed else "already tagged")
+            return
+        except Exception as e:  # Murmur still starting, Ice not ready, ...
+            log.info("welcome text not tagged yet (%s), retrying in 10 s", e)
+            time.sleep(10)
+
+
+if ADVERTISE_IN_WELCOME and PUBLIC_BASE_URL.startswith("https://"):
+    threading.Thread(target=_advertise_loop, name="advertise", daemon=True).start()
 
 _lock = threading.Lock()
 _challenges: dict[str, dict] = {}  # key: "c:<session>" (client) or "w:<session>" (web)

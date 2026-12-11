@@ -5,6 +5,7 @@ Connects lazily and reconnects after errors, so the service can start before Mur
 
 import logging
 import os
+import re
 import threading
 
 import Ice
@@ -22,6 +23,7 @@ class Murmur:
         self._secret = secret
         self._server_id = server_id
         self._server = None
+        self._meta = None
         self._lock = threading.Lock()
 
         props = Ice.createProperties()
@@ -36,6 +38,7 @@ class Murmur:
         meta = MumbleServer.MetaPrx.checkedCast(self._ic.stringToProxy(self._proxy))
         if not meta:
             raise RuntimeError(f"Ice proxy is not a MumbleServer.Meta: {self._proxy}")
+        self._meta = meta
         servers = meta.getBootedServers()
         if not servers:
             raise RuntimeError("Murmur has no booted virtual servers")
@@ -86,3 +89,23 @@ class Murmur:
     def find_by_name(self, name: str) -> list:
         wanted = name.strip().casefold()
         return [u for u in self.users() if u.name.casefold() == wanted]
+
+    def ensure_welcome_tag(self, base_url: str) -> bool:
+        """Make the welcome text carry <!-- mumble-share:BASE_URL -->.
+
+        The forked client reads it to find this service. It's an HTML comment, so
+        stock clients show nothing. Keeps whatever welcome text is already set
+        (database value first, then the ini/env default) and only swaps our tag.
+        Returns True when the text was changed.
+        """
+        tag = f"<!-- mumble-share:{base_url} -->"
+
+        def fn(s):
+            current = s.getConf("welcometext") or self._meta.getDefaultConf().get("welcometext", "")
+            if tag in current:
+                return False
+            cleaned = re.sub(r"<!--\s*mumble-share:[^>]*-->", "", current)
+            s.setConf("welcometext", cleaned + tag)
+            return True
+
+        return self._call(fn)
