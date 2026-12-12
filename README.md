@@ -5,6 +5,7 @@ Self-hosted Mumble voice + LiveKit screen sharing.
 - **This repo:** server side (Docker Compose), screen-share web page, browser login for stock Mumble users, landing page, CI.
 - **Client fork:** [Moosavim693/mumble](https://github.com/Moosavim693/mumble), branch `screenshare` (Mumble 1.6 line, Qt 6) + `share-helper`.
 - **Deploy:** [server/DEPLOY.md](server/DEPLOY.md) (behind Nginx Proxy Manager or any TLS reverse proxy)
+- **Wiki:** [how it works, deployment, configuration, troubleshooting](https://github.com/Moosavim693/mumble-share/wiki) (source in [`wiki/`](wiki/))
 - **Plan:** [docs/PLAN.md](docs/PLAN.md)
 
 ## Who can do what
