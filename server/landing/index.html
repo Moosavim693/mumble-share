@@ -30,13 +30,14 @@
   <div class="cards">
     <div class="card" data-os="windows">
       <h2>Windows</h2>
-      <small>Custom client · one-click screen share</small><br>
-      <a class="btn" href="https://github.com/Moosavim693/mumble/releases/latest">Download</a>
+      <small>Custom client · one-click screen share · portable .zip</small><br>
+      <a class="btn" data-asset="windows" href="https://github.com/Moosavim693/mumble/releases">Download</a>
     </div>
     <div class="card" data-os="linux">
       <h2>Linux</h2>
-      <small>Custom client · one-click screen share</small><br>
-      <a class="btn" href="https://github.com/Moosavim693/mumble/releases/latest">Download</a>
+      <small>Custom client · one-click screen share · glibc 2.39+</small><br>
+      <a class="btn" data-asset="appimage" href="https://github.com/Moosavim693/mumble/releases">AppImage</a>
+      <a class="btn ghost" data-asset="targz" href="https://github.com/Moosavim693/mumble/releases">.tar.gz</a>
     </div>
     <div class="card">
       <h2>Already use Mumble?</h2>
@@ -57,8 +58,9 @@
   <section>
     <h2>Install notes</h2>
     <ul>
-      <li>Windows: SmartScreen may warn until the installer is code-signed. Choose "More info" → "Run anyway".</li>
-      <li>Check downloads against <code>SHA256SUMS</code> on the release page.</li>
+      <li>Windows: unzip anywhere and run <code>mumble-share\mumble.exe</code>. SmartScreen may warn until it's code-signed: "More info" → "Run anyway".</li>
+      <li>Linux: <code>chmod +x</code> the AppImage and run it, or extract the .tar.gz and run <code>mumble-share/mumble-share</code>.</li>
+      <li>Check downloads against <a data-asset="sums" href="https://github.com/Moosavim693/mumble/releases">SHA256SUMS</a>. Version <span data-release="version">…</span>.</li>
     </ul>
   </section>
 </main>
@@ -67,9 +69,7 @@
   document.title = `${host} · voice + screen share`;
   document.querySelectorAll(".domain").forEach((el) => (el.textContent = host));
   document.querySelector("a.connect").href = `mumble://${host}:64738/`;
-  const ua = navigator.userAgent.toLowerCase();
-  const os = ua.includes("windows") ? "windows" : ua.includes("linux") ? "linux" : null;
-  if (os) document.querySelector(`[data-os="${os}"]`)?.classList.add("recommended");
 </script>
+<script src="downloads.js"></script>
 </body>
 </html>
