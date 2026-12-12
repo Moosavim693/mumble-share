@@ -47,11 +47,18 @@ The custom client runs as its own app, "MumbleShare":
 | Settings | `~/.config/Mumble/MumbleShare/` | `~/.config/Mumble/Mumble/` |
 | Database (favorites, etc.) | `~/.local/share/Mumble/MumbleShare/` | `~/.local/share/Mumble/Mumble/` |
 
-On first launch it copies your stock Mumble settings (certificate, audio setup, shortcuts) and database (favorites), leaving out saved window layouts. After that the two never touch each other's files, and both can run at the same time.
+On first launch it copies your stock Mumble settings (certificate, audio setup, shortcuts) and database (favorites), leaving out saved window layouts. This works on Linux and Windows, so installing over a stock Mumble keeps your identity on servers. On Windows the folders are under `%LOCALAPPDATA%` and `%APPDATA%` instead, with the same `Mumble\MumbleShare` names. After that the two never touch each other's files, and both can run at the same time.
 
 ### Windows
 
-Builds come from CI. Testing is in progress.
+| Package | What it does |
+|---|---|
+| `mumble-share-<version>-windows-x64-setup.exe` | Installs to `C:\Program Files\Mumble\client` with share-helper next to `mumble.exe`. Installs the Visual C++ runtime if it's missing. |
+| `mumble-share-<version>-windows-x64.zip` | Portable. Unzip anywhere and run `mumble-share\mumble.exe`. Keep the `share-helper` folder next to it. |
+
+- The installer uses Mumble's own upgrade code. It replaces an installed Mumble 1.5 (or older) in place, and later versions of this installer update it the same way.
+- A newer official Mumble installer would replace it again, and this installer won't downgrade an official Mumble 1.6 that's newer than it.
+- Neither is code-signed yet, so SmartScreen warns on first start: **More info → Run anyway**.
 
 ### Using it
 

@@ -48,8 +48,9 @@
   <div class="cards">
     <div class="card" data-os="windows">
       <h3>Windows <span class="tag">your system</span></h3>
-      <small class="grow">Windows 10 / 11, 64-bit. Portable: unzip anywhere and run <code>mumble.exe</code>.</small>
-      <a class="btn" data-asset="windows" href="https://github.com/Moosavim693/mumble/releases">Download .zip<span data-size></span></a>
+      <small class="grow">Windows 10 / 11, 64-bit. The installer replaces a regular Mumble install and keeps your settings. The .zip runs from any folder.</small>
+      <a class="btn" data-asset="setup" href="https://github.com/Moosavim693/mumble/releases">Installer (.exe)<span data-size></span></a>
+      <a class="btn ghost" data-asset="windows" href="https://github.com/Moosavim693/mumble/releases">Portable .zip<span data-size></span></a>
     </div>
     <div class="card" data-os="linux">
       <h3>Linux <span class="tag">your system</span></h3>
@@ -67,7 +68,8 @@
   <section>
     <h2>Getting started</h2>
     <table>
-      <tr><th>Windows</th><td>Unzip, run <code>mumble-share\mumble.exe</code>. Keep the <code>share-helper</code> folder next to it. It isn't code-signed yet, so SmartScreen warns the first time: <b>More info → Run anyway</b>.</td></tr>
+      <tr><th>Windows installer</th><td>Run it. It installs to <code>C:\Program Files\Mumble\client</code>, replacing a regular Mumble 1.5 or older if you have one, and brings your settings, certificate and favorites along. It isn't code-signed yet, so SmartScreen warns the first time: <b>More info → Run anyway</b>.</td></tr>
+      <tr><th>Windows .zip</th><td>Unzip anywhere, run <code>mumble-share\mumble.exe</code>. Keep the <code>share-helper</code> folder next to it.</td></tr>
       <tr><th>Linux AppImage</th><td><code>chmod +x Mumble_Screen_Share-*.AppImage</code>, then run it.</td></tr>
       <tr><th>Linux .tar.gz</th><td>Extract, run <code>mumble-share/mumble-share</code>. <code>install-desktop-entry.sh</code> adds it to your app menu.</td></tr>
     </table>

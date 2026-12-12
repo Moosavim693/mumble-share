@@ -3,12 +3,13 @@
 // keep the two copies identical.
 //
 // GitHub's /releases/latest skips pre-releases, so this reads the release list instead.
-// Markup: <a data-asset="windows|appimage|targz|sums"> buttons, plus optional
+// Markup: <a data-asset="setup|windows|appimage|targz|sums"> buttons, plus optional
 // [data-release="version|date|link"] text slots and a [data-release-status] element.
 (() => {
   const REPO = "Moosavim693/mumble";
   const RELEASES = `https://github.com/${REPO}/releases`;
   const PATTERNS = {
+    setup: /-windows-x64-setup\.exe$/,
     windows: /-windows-x64\.zip$/,
     appimage: /\.AppImage$/,
     targz: /-linux-x86_64\.tar\.gz$/,
